@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>웨딩 밸런스 게임 - 10년차 플래너의 독설</title>
+    <style>
+        :root {
+            --primary: #ff6b6b;
+            --bg: #fdfaf6;
+        }
+        body {
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+            background-color: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+        #game-container {
+            width: 95%;
+            max-width: 480px;
+            background: white;
+            padding: 35px 25px;
+            border-radius: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        /* 밸런스 저울 섹션 */
+        .scale-area {
+            position: relative;
+            height: 120px;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        #bar {
+            width: 80%;
+            height: 6px;
+            background: #333;
+            border-radius: 10px;
+            position: absolute;
+            bottom: 30px;
+            transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            transform-origin: center;
+        }
+        #pivot {
+            width: 0; height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-bottom: 22px solid #333;
+            position: absolute;
+            bottom: 10px;
+        }
+        .icon {
+            position: absolute;
+            bottom: 45px;
+            font-size: 32px;
+            transition: all 0.3s;
+        }
+        #icon-left { left: 0; }
+        #icon-right { right: 0; }
+
+        .tag {
+            display: inline-block;
+            padding: 6px 18px;
+            background: #fff0f0;
+            color: var(--primary);
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 800;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+        }
+        h2 { font-size: 1.25rem; min-height: 3.5em; margin-bottom: 25px; line-height: 1.5; color: #111; word-break: keep-all; }
+        
+        .btn-stack { display: flex; flex-direction: column; gap: 12px; }
+        button {
+            padding: 20px;
+            border: 2px solid #eee;
+            border-radius: 18px;
+            background: white;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: 0.2s;
+            color: #444;
+            line-height: 1.4;
+        }
+        button:hover { border-color: var(--primary); color: var(--primary); background: #fff9f9; }
+        
+        #progress { margin-top: 25px; color: #bbb; font-size: 12px; font-weight: bold; }
+        #result-area { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="quiz-area">
+        <div class="scale-area">
+            <span class="icon" id="icon-left">💎</span>
+            <div id="bar"></div>
+            <span class="icon" id="icon-right">🤝</span>
+            <div id="pivot"></div>
+        </div>
+        <div id="level-tag" class="tag">LEVEL 1</div>
+        <h2 id="question-text">준비되셨나요?</h2>
+        <div class="btn-stack">
+            <button id="btn-a" onclick="handleSelect(-1)">선택지 A</button>
+            <button id="btn-b" onclick="handleSelect(1)">선택지 B</button>
+        </div>
+        <div id="progress">1 / 20</div>
+    </div>
+
+    <div id="result-area">
+        <h2 style="color:var(--primary); font-size: 1.6rem;">당신의 웨딩 자아 분석</h2>
+        <p id="result-desc" style="line-height:1.7; margin-bottom:30px; font-size: 1.05rem;"></p>
+        <button onclick="location.reload()" style="width:100%; background:var(--primary); color:white; border:none; font-weight: bold;">다시 측정하기</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { l: "Level 1. 미시적 취향", q: "본식의 꽃: 드레스 vs 뷔페", a: "평생 박제될 사진을 위해 500만원 추가금 드레스", b: "하객 기억엔 밥뿐! 식대 2만원 올리고 와인 무제한" },
+        { l: "Level 1. 미시적 취향", q: "스튜디오 정석: 인물 vs 배경", a: "얼굴 대문짝만하게 나오는 깔끔한 무배경", b: "유럽 성당 같은 화려한 세트와 꽃 배경" },
+        { l: "Level 1. 미시적 취향", q: "사진 보정: 성형 vs 내추럴", a: "누군지 못 알아봐도 좋아! 얼굴 천재로 재탄생", b: "땀구멍까지 보이는 고화질 내추럴 감성" },
+        { l: "Level 1. 미시적 취향", q: "신랑 턱시도: 블랙 vs 컬러", a: "클래식의 정점! 무조건 블랙", b: "오늘만큼은 연예인! 핑크 혹은 민트 수트" },
+        { l: "Level 1. 미시적 취향", q: "웨딩 슈즈: 킬힐 vs 운동화", a: "비율을 위해 발가락 마비 감수! 15cm 킬힐", b: "드레스에 가려지니 편안함 최고! 스니커즈" },
+        { l: "Level 1. 미시적 취향", q: "부케의 선택: 수입 vs 국산", a: "한 송이에 5만원! SNS 인증샷용 희귀 수입 꽃", b: "한 다발 가득! 가성비와 풍성함의 끝판왕 국산 꽃" },
+        { l: "Level 1. 미시적 취향", q: "축가 스타일: 감동 vs 흥", a: "하객들 눈물 쏙 빼는 정통 발라드", b: "정신 혼미! 신랑 신부도 같이 추는 아이돌 댄스" },
+        { l: "Level 2. 실무적 조율", q: "예산 우선순위: 호텔 vs 전세", a: "평생 한 번뿐인 영끌 5성급 호텔 웨딩", b: "식은 구청에서 해도 좋아! 전세 자금 보태기" },
+        { l: "Level 2. 실무적 조율", q: "신혼여행: 휴양 vs 관광", a: "몰디브에서 삼시 세끼 먹고 눕기만 하기", b: "유럽 5개국 도장 깨기! 아침 6시 기상 관광" },
+        { l: "Level 2. 실무적 조율", q: "청첩장 범위: 소수 vs 인맥", a: "정말 친한 30명만 초대하는 스몰 웨딩", b: "부모님 지인부터 건너 아는 사람까지 500명" },
+        { l: "Level 2. 실무적 조율", q: "예물/예단: 생략 vs 전통", a: "커플링 하나면 끝! 전부 생략", b: "샤넬백부터 롤렉스, 은수저 세트까지 풀세팅" },
+        { l: "Level 2. 실무적 조율", q: "모바일 계좌번호: 유 vs 무", a: "효율이 최고! 당당하게 넣는다", b: "체면이 있지! 절대 못 넣는다" },
+        { l: "Level 2. 실무적 조율", q: "다이어트: 독기 vs 보정", a: "3개월간 닭가슴살만 먹고 10kg 감량", b: "인생은 먹는 것! 포토샵 작가님에게 보너스 주기" },
+        { l: "Level 2. 실무적 조율", q: "신혼 가전: 풀스펙 vs 가성비", a: "냉장고가 말도 하는 하이엔드 가전 풀세트", b: "돌아가기만 하면 됨! 실용적 가성비 가전" },
+        { l: "Level 3. 거시적 가치관", q: "경제권 주도권: 각자 vs 통합", a: "내 월급은 내 거! 생활비만 뿜뿜 각자 관리", b: "영혼까지 탈탈 털어서 한 명에게 몰아주기" },
+        { l: "Level 3. 거시적 가치관", q: "명절/제사: 칼각 vs 유연", a: "1분 1초 오차 없이 양가 체류 시간 동일 사수", b: "상황 맞춰 한쪽 우선 방문 등 유연하게 조절" },
+        { l: "Level 3. 거시적 가치관", q: "자녀 계획: 딩크 vs 다둥이", a: "우리 둘의 행복이 우선! 아이는 절대 NO", b: "셋은 낳아야 사람 사는 집이지! 다둥이" },
+        { l: "Level 3. 거시적 가치관", q: "거주지: 직주근접 vs 육아지원", a: "출퇴근 10분 컷! 하지만 부모님 지원 없음", b: "왕복 3시간 출퇴근! 하지만 부모님 육아 지원" },
+        { l: "Level 3. 거시적 가치관", q: "가사 분담: 5:5 vs 유동적", a: "설거지 횟수까지 체크하는 엑셀 관리 5:5", b: "내가 좀 더 피곤해도 사랑하니까 여유 있는 쪽이 더 하기" },
+        { l: "Level 3. 거시적 가치관", q: "비밀번호 공유: 오픈 vs 사수", a: "가족인데 뭐 어때? 언제든 오시라고 비번 오픈", b: "내 집은 내 성역! 절대 불가, 오실 때마다 비번 바꿈" }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+
+    function updatePage() {
+        if (currentIdx >= questions.length) {
+            showFinalResult();
+            return;
+        }
+
+        const data = questions[currentIdx];
+        document.getElementById('level-tag').innerText = data.l;
+        document.getElementById('question-text').innerText = data.q;
+        document.getElementById('btn-a').innerText = data.a;
+        document.getElementById('btn-b').innerText = data.b;
+        document.getElementById('progress').innerText = (currentIdx + 1) + " / 20";
+
+        const angle = (score / 10) * 22; // 최대 기울기 22도
+        document.getElementById('bar').style.transform = "rotate(" + angle + "deg)";
+        
+        document.getElementById('icon-left').style.transform = "scale(" + (1 - score/20) + ")";
+        document.getElementById('icon-right').style.transform = "scale(" + (1 + score/20) + ")";
+    }
+
+    function handleSelect(val) {
+        score += val;
+        currentIdx++;
+        updatePage();
+    }
+
+    function showFinalResult() {
+        document.getElementById('quiz-area').style.display = 'none';
+        document.getElementById('result-area').style.display = 'block';
+
+        let comment = "";
+        if (score < -5) {
+            comment = "당신은 지독한 **'합리적 개인주의자'**! 💎<br><br>남들 시선보다 나의 만족과 효율이 1순위군요. 리트리버보다는 똑 부러지는 몰티즈 성향에 가깝습니다. 당신의 선택은 파격적이지만, 그만큼 솔직하네요!";
+        } else if (score > 5) {
+            comment = "당신은 뼛속까지 **'공동체 평화주의자'**! 🤝<br><br>전통과 가족, 그리고 주변과의 조화를 가장 소중히 여기시는군요. 따뜻한 마음을 가진 골든 리트리버 성향이 강해요. 상대방을 배려하느라 자신을 조금 희생하고 있진 않나요?";
+        } else {
+            comment = "당신은 무서운 **'밸런스 조절 장인'**! ⚖️<br><br>상황에 따라 자아를 자유자재로 바꾸는 유연함을 가졌군요. 결혼 생활에서 갈등이 생겨도 가장 현명하게 대처할 중재자 타입입니다!";
+        }
+        document.getElementById('result-desc').innerHTML = comment;
+    }
+
+    window.onload = updatePage;
+</script>
+
+</body>
+</html>
